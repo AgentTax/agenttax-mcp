@@ -122,3 +122,13 @@ test("calculate_tax does not promise keyless callers what a keyless call omits",
   assert.doesNotMatch(desc, /^[^.]*Returns tax amount, rate, jurisdiction, audit trail/);
   assert.doesNotMatch(desc, /nexus_warning/); // never a top-level field of the API response
 });
+
+test("calculate_tax takes an optional as_of_date (YYYY-MM-DD) and documents total_tax_unrounded", async () => {
+  const tool = (await listTools()).find((t) => t.name === "calculate_tax");
+  const p = tool.inputSchema.properties.as_of_date;
+  assert.ok(p, "as_of_date missing");
+  assert.equal(p.type, "string");
+  assert.equal(p.pattern, String.raw`^\d{4}-\d{2}-\d{2}$`);
+  assert.ok(!(tool.inputSchema.required || []).includes("as_of_date"));
+  assert.match(tool.description, /total_tax_unrounded/);
+});
