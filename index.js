@@ -90,7 +90,9 @@ server.registerTool(
       "The response carries resolution.location / resolution.nexus / resolution.taxability, each with status resolved, partial or unknown plus a basis; " +
       "total_tax is always returned, so if you want \"unknown means do not charge\", branch on resolution.*.status. " +
       "Pass intent \"estimate\" to quote before a wallet signs: nothing is saved to history or nexus revenue, but it counts toward your monthly quota. " +
-      "Without intent (or with \"record\"), a keyed call is logged to your history, which is why this tool is annotated as writing even for estimates.",
+      "Without intent (or with \"record\"), a keyed call is logged to your history, which is why this tool is annotated as writing even for estimates. " +
+      "Pass as_of_date (YYYY-MM-DD) to price a sale on another date, for example the day a rate change takes effect. " +
+      "total_tax is rounded to the cent; total_tax_unrounded is the exact figure as a decimal string, so sum it when you aggregate many small sales.",
     inputSchema: {
       role: z.enum(["buyer", "seller"]).describe("Your role in the transaction"),
       amount: z.number().positive().max(100_000_000).describe("Transaction amount in USD"),
@@ -116,6 +118,10 @@ server.registerTool(
       intent: z.enum(["estimate", "record"]).optional()
         .describe("\"estimate\" = quote before a wallet signs; nothing is saved to history or nexus revenue; counts toward your quota. " +
           "\"record\" (the default with an API key) logs the calculation. Keyless demo calls are always estimates. Omit it if your AgentTax API does not accept intent yet"),
+      as_of_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()
+        .describe("Compute under the rules in force on this date (YYYY-MM-DD, a calendar date in the buyer's state); omit for today. " +
+          "At most a year ahead; a date before the state's modeled window is refused, not answered with today's law. " +
+          "A dated call is an estimate and saves nothing; do not combine it with intent \"record\""),
       // Classification facts for the five classification work types. Optional;
       // forwarded verbatim like every other argument.
       ...CLASSIFICATION_FACTS_SHAPE,
